@@ -1,0 +1,167 @@
+title: Get started with krado
+description: Create a wallet, mine from it with P2Pool or with a node, run a node or aggregate epoch proofs on the krado devnet, on Linux or Windows.
+---
+{{OS_RADIOS}}
+<section class="first">
+<div class="split">
+<div>
+<p class="cmd"><b>$</b> krado start</p>
+<h1>Get started on the devnet</h1>
+<p>You need 64-bit Linux (Intel, AMD or ARM) or Windows 10 or later (Intel or AMD). There are no macOS builds.</p>
+{{OS_SWITCH}}
+<p>See the <a href="download.html">download page</a> for available Core and Lite archives. Verify the archive for your system and intended network before unpacking it. Use Lite for the graphical wallet and Core for the node and aggregator commands below. Every node and wallet of the devnet must use the same network parameters.</p>
+<p class="os-windows">Open PowerShell in the unpacked program's folder. PowerShell continues a command on the next line with a backtick <code>`</code>.</p>
+</div>
+<div>
+<table class="kv">
+<tr><th>network</th><td><code>--network devnet</code><br><span class="muted">wallet: <code>--devnet</code></span></td></tr>
+<tr><th>genesis time</th><td><code>--genesis-time {{NET:genesis_time}}</code></td></tr>
+<tr><th>initial difficulty</th><td><code>--initial-difficulty {{NET:difficulty}}</code></td></tr>
+<tr><th>public node</th><td><code>{{NET:host}}</code></td></tr>
+<tr><th>ports</th><td>{{NET:p2p}} nodes, {{NET:rpc}} wallets</td></tr>
+<tr><th>aggregator overlay</th><td><code>{{NET:overlay_host}}:{{NET:overlay}}</code></td></tr>
+</table>
+<p class="muted">Use the exact filename of the verified archive. Core and Lite can have different versions and commits.</p>
+</div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>1. create a wallet</h2>
+<ul>
+<li>Start <code>krado-lite</code>, create a new wallet and choose a password.</li>
+<li>Write the 24 seed words on paper. They are the only way to restore the wallet.</li>
+<li>The public node is an onion service: <code>https://{{NET:host}}:{{NET:rpc}}#{{NET:fingerprint}}</code>. The part after <code>#</code> is the fingerprint of the node's post-quantum TLS key: the wallet accepts only that key. The wallet reaches it through Tor: with Tor Browser open use <code>--proxy 127.0.0.1:9150</code>; <code>--tor</code> uses a running Tor daemon (port 9050) instead. Once you run your own node, use <code>http://127.0.0.1:{{NET:rpc}}</code>.</li>
+<li>Your address is under receive. It starts with <code>kdft1</code> and is long because it contains a post-quantum encryption key.</li>
+</ul>
+<p class="muted os-windows">Wallet files are kept in <code>%USERPROFILE%\krado\wallets</code>.</p>
+</div>
+<div class="win os-linux"><div class="tb"><span>krado-lite-…</span><span>krado-lite</span></div>
+<pre><span class="p">$ </span>./krado-lite --devnet \
+    --genesis-time {{NET:genesis_time}} \
+    --initial-difficulty {{NET:difficulty}} \
+    --proxy 127.0.0.1:9150 \
+    --node 'https://{{NET:host}}:{{NET:rpc}}#{{NET:fingerprint}}'</pre></div>
+<div class="win os-windows"><div class="tb"><span>krado-…</span><span>krado-lite</span></div>
+<pre><span class="p">&gt; </span>.\krado-lite.exe --devnet `
+    --genesis-time {{NET:genesis_time}} `
+    --initial-difficulty {{NET:difficulty}} `
+    --proxy 127.0.0.1:9150 `
+    --node 'https://{{NET:host}}:{{NET:rpc}}#{{NET:fingerprint}}'</pre></div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>2. mine from the wallet</h2>
+<p><code>krado-lite</code> mines in its own process, under mining. In P2Pool mode, the default, it starts its own node and pool node and is paid from the pool's blocks; in Stratum mode it connects to a pool endpoint you enter and starts nothing.</p>
+<ul>
+<li>Keep <code class="os-linux">kradod</code><code class="os-windows">kradod.exe</code> and <code class="os-linux">krado-p2pool</code><code class="os-windows">krado-p2pool.exe</code> in the same folder as <code class="os-linux">krado-lite</code><code class="os-windows">krado-lite.exe</code>, where the archive put them.</li>
+<li>P2Pool mode needs Tor. Start the wallet with Tor as in step 1: the node and the pool node connect only through that proxy, so they never reveal your IP address. Without a proxy P2Pool mode does not start.</li>
+<li>Under mining, settings, add the public node to node peers (on the right), then press mine. The node syncs over Tor first; then the pool node and the miner start. Pool peers are optional on the devnet: without them your pool node mines alone.</li>
+<li>Threads default to half the cores. RandomX auto uses fast mode (about 2.3 GB) when 3 GB of memory are free, else light mode (256 MB, much slower).</li>
+<li>Once the node is synced, the tab offers use my node for this wallet: the wallet then reads the chain from your own node instead of the public one.</li>
+<li>Pool payouts show in the history as one row per day. A block reward can be spent after 70 confirmations (about 2 hours and 20 minutes); a payment you receive after 10.</li>
+<li>Stop, or closing the wallet, stops the miner, the pool node and the node. Antivirus programs may flag the wallet and the node as coin miners, because they contain one.</li>
+</ul>
+</div>
+<div>
+<table class="kv">
+<tr><th>mode</th><td>P2Pool</td></tr>
+<tr><th>node peers</th><td><code>{{NET:host}}:{{NET:p2p}}</code></td></tr>
+<tr><th>pool peers</th><td>empty, or other pool nodes' <code>&lt;name&gt;.onion:&lt;port&gt;</code></td></tr>
+<tr><th>tor proxy</th><td>empty: the wallet's</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>3. mine with the node</h2>
+<p>To mine alone, without the wallet, use the miner built into the node. Paste your address instead of <code>YOUR_ADDRESS</code>.</p>
+<ul>
+<li>The node checks the RandomX JIT itself when it starts: the log should say <code>RandomX JIT self-test passed</code>; without the JIT mining is 10 to 20 times slower. To check by hand, run <code class="os-linux">./kradod --rx-selftest</code><code class="os-windows">.\kradod.exe --rx-selftest</code>; it should print <code>RandomX JIT ok</code>.</li>
+<li>The node reaches the network through Tor: run the Tor daemon (port 9050) or keep Tor Browser open (port 9150) and pass that port to <code>--tor-proxy</code>. With <code>--tor-only</code> it makes every connection through Tor and never shows its IP address.</li>
+<li><code>--mining-threads</code> sets how many cores mine. Add <code>--mining-light</code> if you have less than 4 GB of free memory (256 MB instead of about 2.5 GB, but much slower).</li>
+<li class="os-windows">Stop the node with Ctrl+C rather than by closing the window.</li>
+</ul>
+</div>
+<div class="win os-linux"><div class="tb"><span>krado-…</span><span>kradod --mine</span></div>
+<pre><span class="p">$ </span>./kradod --network devnet \
+    --genesis-time {{NET:genesis_time}} \
+    --initial-difficulty {{NET:difficulty}} \
+    --onion-peer {{NET:host}}:{{NET:p2p}} \
+    --tor-proxy {{NET:tor}} --tor-only \
+    --mine --miner-pd 'YOUR_ADDRESS' \
+    --mining-threads 4</pre></div>
+<div class="win os-windows"><div class="tb"><span>krado-…</span><span>kradod --mine</span></div>
+<pre><span class="p">&gt; </span>.\kradod.exe --network devnet `
+    --genesis-time {{NET:genesis_time}} `
+    --initial-difficulty {{NET:difficulty}} `
+    --onion-peer {{NET:host}}:{{NET:p2p}} `
+    --tor-proxy 127.0.0.1:9150 --tor-only `
+    --mine --miner-pd 'YOUR_ADDRESS' `
+    --mining-threads 4</pre></div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>4. run a node</h2>
+<p>A node keeps the chain, checks every block and serves it to others. Mining with the node already runs one; this is the same node without mining, open to other nodes.</p>
+<p>Over Tor no port needs to be open. To accept connections from other nodes, publish your node as an onion service: add <code>HiddenServiceDir</code>, <code>HiddenServicePort {{NET:p2p}} 127.0.0.1:38470</code> and <code>HiddenServiceExportCircuitID haproxy</code> to your <code>torrc</code> and start the node with <code>--onion-bind 127.0.0.1:38470 --onion-circuit-id</code>, so that it can limit each Tor client separately. With <code>--onion-address &lt;name&gt;.onion:{{NET:p2p}}</code> (the name is in the <code>hostname</code> file of that directory) other nodes learn your node and connect to it. Keep the RPC port {{NET:rpc}} on 127.0.0.1: it has no password and answers every method; public nodes serve wallets on a separate, restricted listener. The <code>height</code> that <code>get_info</code> returns should match the public node.</p>
+</div>
+<div class="win os-linux"><div class="tb"><span>krado-…</span><span>kradod</span></div>
+<pre><span class="p">$ </span>./kradod --network devnet \
+    --genesis-time {{NET:genesis_time}} \
+    --initial-difficulty {{NET:difficulty}} \
+    --onion-peer {{NET:host}}:{{NET:p2p}} \
+    --tor-proxy {{NET:tor}} --tor-only \
+    --onion-bind 127.0.0.1:38470 --onion-circuit-id \
+    --onion-address '&lt;name&gt;.onion:{{NET:p2p}}'
+
+<span class="p">$ </span>curl -s -X POST -H 'Content-Type: application/json' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"get_info"}' \
+    http://127.0.0.1:{{NET:rpc}}</pre></div>
+<div class="win os-windows"><div class="tb"><span>krado-…</span><span>kradod</span></div>
+<pre><span class="p">&gt; </span>.\kradod.exe --network devnet `
+    --genesis-time {{NET:genesis_time}} `
+    --initial-difficulty {{NET:difficulty}} `
+    --onion-peer {{NET:host}}:{{NET:p2p}} `
+    --tor-proxy 127.0.0.1:9150 --tor-only `
+    --onion-bind 127.0.0.1:38470 --onion-circuit-id `
+    --onion-address '&lt;name&gt;.onion:{{NET:p2p}}'
+
+<span class="p">&gt; </span>Invoke-RestMethod -Method Post `
+    -ContentType 'application/json' `
+    -Body '{"jsonrpc":"2.0","id":1,"method":"get_info"}' `
+    http://127.0.0.1:{{NET:rpc}}</pre></div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>5. aggregate epoch proofs</h2>
+<p>Aggregators prove each epoch and are paid 1% of the block rewards plus a quarter of the fees of that epoch. It needs at least 16 GB of memory (32 GB is better) and 8 or more cores. Run your own node first.</p>
+<p>Alone you prove whole epochs, and only the first proof in a block is paid. To share epochs with other aggregators and be paid for your part, join the overlay over Tor: add <code>--overlay open --overlay-proxy {{NET:tor}} --overlay-onion-peer {{NET:overlay_host}}:{{NET:overlay}}</code>. Each job takes up to about 6 GB of memory.</p>
+</div>
+<div class="win os-linux"><div class="tb"><span>krado-…</span><span>krado-aggregator</span></div>
+<pre><span class="p">$ </span>./krado-aggregator --network devnet \
+    --rpc http://127.0.0.1:{{NET:rpc}} \
+    --payout 'YOUR_ADDRESS' --jobs 1 \
+    --work-dir ~/krado-aggregator-work</pre></div>
+<div class="win os-windows"><div class="tb"><span>krado-…</span><span>krado-aggregator</span></div>
+<pre><span class="p">&gt; </span>.\krado-aggregator.exe --network devnet `
+    --rpc http://127.0.0.1:{{NET:rpc}} `
+    --payout 'YOUR_ADDRESS' --jobs 1 `
+    --work-dir $env:LOCALAPPDATA\krado-aggregator-work</pre></div>
+</div>
+<div class="next"><a href="download.html">Download the files</a><a class="alt" href="tech.html">How it works</a></div>
+</section>

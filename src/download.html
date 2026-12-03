@@ -1,0 +1,38 @@
+title: Download krado
+description: Download status and verification instructions for separately signed krado Core and Lite release sets.
+---
+{{OS_RADIOS}}
+<section class="first">
+<p class="cmd"><b>$</b> krado download</p>
+<h1>Download</h1>
+<p>Core and Lite are separate release sets and can have different versions or availability. Core contains the node and command-line tools; Lite is the graphical wallet. Verify the archive against the metadata for its own set before unpacking it.</p>
+<p>Where a choice is listed, <b>generic</b> is the portable 64-bit Intel or AMD build; pick it when unsure. <b>v3</b> requires an x86-64-v3 processor, including support for AVX2.<span class="os-linux"> <b>arm64</b> is for 64-bit ARM computers.</span></p>
+{{OS_SWITCH}}
+{{DOWNLOADS}}
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>verify before unpacking</h2>
+<p>Start with independently authenticated project signing keys and the expected release tag and commit. Follow the project release verification procedure for that set: verify the required Ed25519 and SLH-DSA signatures on the original <code>SHA256SUMS</code>. Check the hash of <code>RELEASE.json</code> against <code>SHA256SUMS</code>, then check that the descriptor names the intended release. Do not trust keys just because they came from the same download.</p>
+<p>Then hash your exact archive and compare it with its own filename's entry in the authenticated <code>SHA256SUMS</code>. Stop if any required check fails or the expected keys or release identity are unavailable. This site packages files from an independent release review; the site build does not authenticate signatures.</p>
+</div>
+<div>
+<p class="os-linux">On Linux, use <code>sha256sum</code> on the exact downloaded filename.</p>
+<p class="os-windows">In PowerShell, use <code>Get-FileHash -Algorithm SHA256</code> on the exact downloaded filename; letter case in the digest does not matter.</p>
+<p>A set's original checksum file can list additional files not mirrored here. A matching checksum by itself does not authenticate a release.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>what you need</h2>
+<div class="tiles">
+<div class="tile"><div class="k">system</div><div class="v">64-bit Linux or Windows</div><div class="d">Intel or AMD; on Linux also ARM; Windows 10 or later; v3 needs AVX2</div></div>
+<div class="tile"><div class="k">wallet</div><div class="v">any desktop</div><div class="d">needs only OpenGL; on Linux X11 or Wayland and glibc 2.31 or newer</div></div>
+<div class="tile"><div class="k">mining</div><div class="v">~2.5 GB memory</div><div class="d">256 MB in light mode, but much slower; P2Pool mode also needs Tor and a little disk space</div></div>
+<div class="tile"><div class="k">aggregator</div><div class="v">16 GB+ memory</div><div class="d">8 or more cores; 32 GB is better</div></div>
+</div>
+<div class="next"><a href="start.html">Set it up</a></div>
+</section>

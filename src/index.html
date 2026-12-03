@@ -1,0 +1,92 @@
+title: krado: private, post-quantum proof-of-work cash
+description: krado (XKD) is a private proof-of-work currency built only from post-quantum cryptography, with 179 bytes of permanent data per payment.
+---
+<section class="first">
+{{LATTICE}}
+<div class="split wide-left">
+<div>
+<p class="cmd"><b>$</b> krado --about <span class="cursor" aria-hidden="true"></span></p>
+<h1>Private money that does not depend on elliptic curves.</h1>
+<p class="lead">krado hides amounts, senders and receivers. A spend is proven with a hash-based STARK proof, payments are encrypted with ML-KEM, and nodes only talk over post-quantum TLS. There are no signatures on the chain to forge: the right to spend is checked inside the proof.</p>
+<div class="next"><a href="start.html">Get started</a><a class="alt" href="download.html">Download</a><a class="alt" href="tech.html">How it works</a></div>
+</div>
+<div class="win" aria-label="Illustrative example of a node mining on a devnet">
+<div class="tb"><span>example: devnet</span><span>kradod</span></div>
+<pre><span class="p">$ </span>./kradod --network devnet --tor-only \
+    --tor-proxy 127.0.0.1:9050 \
+    --mine --miner-pd 'YOUR_ADDRESS' \
+    --mining-threads 4
+<span class="d">INFO</span> RandomX JIT self-test <span class="k">passed</span>
+<span class="d">INFO</span> p2p listening on 127.0.0.1:38480
+<span class="d">INFO</span> miner started  mode=Fast threads=4
+<span class="d">INFO</span> mined a block  height=<span class="a">1</span>
+<span class="d">INFO</span> mined a block  height=<span class="a">2</span>
+<span class="d">INFO</span> mined a block  height=<span class="a">3</span>
+<span class="d"># block rewards can be spent after 70 confirmations</span></pre>
+</div>
+</div>
+</section>
+
+<section>
+<h2>at a glance</h2>
+<div class="tiles">
+<div class="tile"><div class="k">privacy</div><div class="v">shielded notes</div><div class="d">amounts, senders and receivers are hidden by default</div></div>
+<div class="tile"><div class="k">spend proofs</div><div class="v">STARK, 128-bit target</div><div class="d">Plonky3 over Poseidon1; no trusted setup</div></div>
+<div class="tile"><div class="k">payment encryption</div><div class="v">X-Wing</div><div class="d">ML-KEM-768 combined with X25519</div></div>
+<div class="tile"><div class="k">node transport</div><div class="v">TLS 1.3, PQ only</div><div class="d">X25519MLKEM768 key exchange; clearnet and Tor</div></div>
+<div class="tile"><div class="k">kept on chain</div><div class="v">179 bytes</div><div class="d">per 2-in/2-out payment; the proof is pruned</div></div>
+<div class="tile"><div class="k">mining</div><div class="v">RandomX v2</div><div class="d">ordinary CPUs, one block every 2 minutes</div></div>
+<div class="tile"><div class="k">supply</div><div class="v">~18.4 M XKD</div><div class="d">smooth curve, then 0.6 XKD per block forever</div></div>
+<div class="tile"><div class="k">ticker</div><div class="v">XKD</div><div class="d">no premine, no developer fund</div></div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>why the chain stays small</h2>
+<p>Every payment carries a full STARK proof, which is large. Once a day (720 blocks; 20 blocks on the devnet) an aggregator folds all proofs of that day into one epoch proof of about 1.5 MB and is paid for it from the block rewards.</p>
+<p>After that nodes delete the individual proofs and keep only the 179-byte core of each payment. A new node checks one chain proof and the current state instead of replaying years of history.</p>
+</div>
+<pre class="art" role="img" aria-label="Transaction proofs of an epoch are folded into one epoch proof; nodes keep only the small core of each payment">  one epoch: 720 blocks, about a day
+  ┌────────┐┌────────┐┌────────┐     ┌────────┐
+  │<i>tx</i> <b>▒▒▒▒</b> ││<i>tx</i> <b>▒▒▒▒</b> ││<i>tx</i> <b>▒▒▒▒</b> │ ··· │<i>tx</i> <b>▒▒▒▒</b> │
+  │<i>tx</i> <b>▒▒▒▒</b> ││        ││<i>tx</i> <b>▒▒▒▒</b> │     │<i>tx</i> <b>▒▒▒▒</b> │
+  └───┬────┘└───┬────┘└───┬────┘     └───┬────┘
+      └─────────┴────┬────┴──────────────┘
+                     ▼  aggregator
+          ┌──────────────────────┐
+          │  epoch proof  1.5 MB │
+          └──────────────────────┘
+
+  <i>tx</i>    core of a payment     <u>179 B</u>   kept forever
+  <b>▒▒▒▒</b>  its STARK proof       276 KB  dropped after
+</pre>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>an open project</h2>
+<p>krado is meant to belong to its community, the way Monero does: no company behind it, no premine and no founders' share of the rewards, which go only to miners and aggregators.</p>
+<p>The canonical project forge is Forgejo over Tor; GitHub mirrors reviewed refs. Repository addresses will be listed once approved for publication.</p>
+</div>
+<div>
+<h2>status</h2>
+<p>This site does not list a live public network. See the <a href="download.html">download page</a> for release availability.</p>
+<div class="note"><b>warning:</b> the software has not been audited. Devnet and testnet coins have no value, and these networks may be reset.</div>
+</div>
+</div>
+</section>
+
+<section>
+<h2>roadmap</h2>
+<div class="road">
+<div class="done"><b>done</b>v1 protocol and code</div>
+<div class="now"><b>now</b>release preparation</div>
+<div><b>next</b>source publication</div>
+<div><b>then</b>public testnet</div>
+<div><b>later</b>mainnet</div>
+</div>
+</section>

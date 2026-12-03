@@ -1,0 +1,114 @@
+title: How krado works
+description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptography, mining and emission of krado, and answers to common questions.
+---
+<section class="first">
+<p class="cmd"><b>$</b> krado tech</p>
+<h1>How it works</h1>
+<div class="split">
+<div>
+<h2>payments</h2>
+<p>Coins are notes. A payment spends notes by revealing their nullifiers, which nobody can link to the notes themselves, and creates new notes for the receiver and the change.</p>
+<p>Every transaction has one of two shapes, 2 inputs and 2 outputs or 8 inputs and 2 outputs, so all payments look alike. A larger payment is sent as several transactions; the wallet does that for you and can also merge many small coins into one.</p>
+<p>What stays on the chain forever is small: 179 bytes for a 2-in/2-out payment between parties that have paid each other before. The first payment to a new address also carries an X-Wing ciphertext.</p>
+</div>
+<pre class="art" role="img" aria-label="A transaction spends two or eight notes and creates two new notes, proven by one STARK proof">  inputs            proof              outputs
+
+  <b>●</b> note ──┐                      ┌──▶ <b>●</b> receiver
+           ├──▶ <i>[ STARK proof ]</i> ──┤
+  <b>●</b> note ──┘     nullifiers       └──▶ <b>●</b> change
+                 published
+
+  shape 2 → 2 :  <b>●●</b>        ──▶  <b>●●</b>
+  shape 8 → 2 :  <b>●●●●●●●●</b>  ──▶  <b>●●</b>
+
+  what an observer sees:
+  nullifiers, new commitments, encrypted
+  outputs, fee tier, the proof
+</pre>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>proofs</h2>
+<p>Each transaction carries a STARK proof that the inputs exist, belong to the sender and add up to the outputs plus the fee. The proof system uses Plonky3 and Poseidon1: the width-24 KoalaBear reference instance with a Cauchy MDS matrix. It needs no trusted setup. The current proof parameters have a computed soundness bound above 128 bits under the stated assumptions; this does not establish that the implementation has been audited. Each proof checks a hash-based authorization slot. A separate signer can authorize a spend without putting its signature on chain.</p>
+</div>
+<div>
+<table class="kv">
+<tr><th></th><th>2 → 2</th><th>8 → 2</th></tr>
+<tr><th>mean proof size</th><td>~275 KB</td><td>~305 KB</td></tr>
+<tr><th>proving, 8 threads</th><td>0.52 s</td><td>0.82 s</td></tr>
+<tr><th>proving, 1 thread</th><td>1.84 s</td><td>3.65 s</td></tr>
+<tr><th>peak memory</th><td>56 MB</td><td>107 MB</td></tr>
+<tr><th>verifying, 1 core</th><td>46–47 ms</td><td>52 ms</td></tr>
+</table>
+<p class="muted">Poseidon1 measurements on a build-server Xeon, November 2026. The 8-thread run used the consensus parameters; the 1-thread run omitted grinding.</p>
+</div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>epochs and aggregation</h2>
+<p>Every 720 blocks (about a day; 20 blocks on the devnet) form an epoch. Aggregators compress all transaction proofs of an epoch and the state change into one chain proof of about 1.5 MB, which also vouches for every epoch before it.</p>
+<p>The first valid proof included in a block is paid 1% of the epoch's block rewards and a quarter of its fees. Several aggregators can share an epoch over their own overlay network and are paid for their parts.</p>
+<p>A while after an epoch is proven, nodes delete its transaction proofs. A new node verifies the latest chain proof and downloads the current state instead of replaying the whole history.</p>
+</div>
+<pre class="art" role="img" aria-label="Leaves prove transactions, inner nodes join them, the chain proof joins the epoch with the previous chain proof">                      <b>chain proof C(E)</b>  ~1.5 MB
+                       ╱              ╲
+         chain proof C(E-1)        epoch tree T(E)
+         (all earlier epochs)       ╱            ╲
+                                inner            inner
+                               ╱    ╲           ╱    ╲
+                            leaf    leaf     leaf    leaf
+                             │        │        │       │
+                            <i>tx tx</i>    <i>tx</i>      <i>tx tx</i>    <i>tx</i>
+
+  after the claim: nodes keep <b>C(E)</b> and the state,
+  and delete the transaction proofs of epoch E
+</pre>
+</div>
+</section>
+
+<section>
+<h2>post-quantum</h2>
+<div class="tiles">
+<div class="tile"><div class="k">spending</div><div class="v">no on-chain signatures</div><div class="d">the right to spend is checked inside the transaction proof</div></div>
+<div class="tile"><div class="k">first payment to an address</div><div class="v">X-Wing</div><div class="d">ML-KEM-768 with X25519: safe while either holds</div></div>
+<div class="tile"><div class="k">node links</div><div class="v">X25519MLKEM768</div><div class="d">TLS 1.3 only; classical-only peers are refused</div></div>
+<div class="tile"><div class="k">hashing</div><div class="v">SHA-3, Poseidon1</div><div class="d">the security of a spend rests on hash functions</div></div>
+</div>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>mining and supply</h2>
+<p>Blocks are mined with RandomX v2, the 2026 revision of the proof of work designed for general-purpose CPUs: longer programs and AES inside the VM loop leave dedicated RandomX machines less of an edge over a CPU. The target is one block every 2 minutes; the difficulty follows the ASERT rule with a half-life of 4.8 hours.</p>
+<p>The base reward of a block is the remaining supply divided by 2<sup>19</sup>. The reward starts at about 35 XKD, ramps up over the first two weeks so that early miners gain no advantage, and then falls smoothly. After about eight years it reaches 0.6 XKD and stays there, which keeps miners paid when fees are low. A block reward can be spent after 70 confirmations.</p>
+</div>
+{{EMISSION}}
+</div>
+</section>
+
+<section>
+<h2>questions</h2>
+<dl>
+<div><dt>Has the code been audited?</dt>
+<dd>No. The circuits had internal reviews, but there has been no external audit. Do not use it for anything of value.</dd></div>
+<div><dt>Who develops krado?</dt>
+<dd>For now its initial developers. The code will be published before or at the testnet launch, and the project is meant to be developed by its community from then on, like Monero. There is no premine and no developer fund.</dd></div>
+<div><dt>Why are addresses so long?</dt>
+<dd>A full address contains an X-Wing public key (ML-KEM-768 with X25519) of 1 216 bytes, so it is about 2 000 characters. Copy it, don't type it.</dd></div>
+<div><dt>Why can one transaction spend at most 8 coins?</dt>
+<dd>Fixed shapes keep transactions small and indistinguishable. The wallet sends larger amounts as several transactions and can merge small coins in advance.</dd></div>
+<div><dt>Can I mine with a GPU?</dt>
+<dd>RandomX v2 is built for CPUs; GPUs are not competitive, and v2 takes away much of the edge that dedicated RandomX machines had on v1.</dd></div>
+<div><dt>Does it work over Tor?</dt>
+<dd>Yes. Tor and clearnet nodes form one network, and a node keeps separate identities for the two. The node connects through a Tor SOCKS proxy and can send its own transactions only through Tor with <code>--tx-proxy-only</code>; with <code>--tor-only</code> every connection goes through Tor. The node and pool node that the wallet starts for mining always run that way, and pool nodes connect to each other over Tor.</dd></div>
+<div><dt>Can I mine in a pool?</dt>
+<dd>Yes, without trusting an operator. <code>krado-p2pool</code> keeps a chain of shares with other pool nodes over Tor, and every block it finds pays the miners of the last shares directly; nobody holds the funds. <code>krado-lite</code> runs one for you.</dd></div>
+</dl>
+</section>

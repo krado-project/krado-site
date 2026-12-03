@@ -1,0 +1,68 @@
+title: krado compared with Monero, Zcash, Neptune Cash and Abelian
+description: How krado compares with other private and post-quantum currencies: cryptography, privacy, on-chain size, mining, supply and maturity, including where krado is weaker.
+---
+<section class="first">
+<p class="cmd"><b>$</b> krado compare</p>
+<h1>How krado compares</h1>
+<p class="lead">Two established privacy coins, Monero and Zcash, and the two post-quantum privacy coins we know of with a running mainnet, Neptune Cash and Abelian. The figures come from each project's own documentation (sources at the end) as of October 2026; where a project does not publish a number we say so.</p>
+<div class="scroll">
+<table class="cmp">
+<thead>
+<tr><th></th><th class="us">krado</th><th>Monero</th><th>Zcash</th><th>Neptune Cash</th><th>Abelian</th></tr>
+</thead>
+<tbody>
+<tr><th>safe against quantum computers</th><td class="us good">yes: hash-based proofs, ML-KEM encryption</td><td class="bad">no: elliptic curves</td><td class="bad">no: elliptic curves</td><td class="good">yes: hash-based proofs</td><td class="good">yes: lattices (Module-SIS/LWE)</td></tr>
+<tr><th>privacy</th><td class="us good">always on</td><td class="good">always on</td><td>optional; transparent addresses are common</td><td class="good">always on</td><td>optional: three modes</td></tr>
+<tr><th>who could have sent a payment</th><td class="us good">any note ever created</td><td>one of 16 ring members</td><td class="good">any note in the shielded pool</td><td class="good">any coin (zero-knowledge proofs)</td><td>one of a ring (lattice ring signature)</td></tr>
+<tr><th>kept on chain per payment</th><td class="us good">179 B; the ~276 KB proof is pruned</td><td>~1.5–2.5 KB, kept</td><td>~9 KB (Orchard, 2 actions), kept</td><td>~24 KB for 2 in / 2 out<sup>1</sup>, plus a ~1.2 MB proof in every block</td><td class="bad">~430 KB per transaction on average<sup>2</sup></td></tr>
+<tr><th>trusted setup</th><td class="us good">none</td><td class="good">none</td><td class="good">none for Orchard</td><td class="good">none</td><td class="good">none</td></tr>
+<tr><th>mining</th><td class="us good">RandomX v2, CPU</td><td class="good">RandomX, CPU</td><td class="bad">Equihash, ASIC</td><td>NVIDIA GPUs; block provers need ~128 GB of memory</td><td>GPU; ASIC devices sold</td></tr>
+<tr><th>sending from a weak device</th><td class="us good">full proof in ~1.3–2.7 s with ~46–86 MB</td><td class="good">yes</td><td class="good">yes</td><td class="bad">needs a third-party prover to finish the proof</td><td>yes: the wallet signs itself; memory and time are not published</td></tr>
+<tr><th>block time</th><td class="us">2 min</td><td>2 min</td><td>75 s</td><td>~10 min</td><td>256 s</td></tr>
+<tr><th>premine or developer share</th><td class="us good">none</td><td class="good">none</td><td class="bad">a share of block rewards goes to development funds</td><td class="bad">premine ~2% of the cap</td><td class="bad">premine 9.14%</td></tr>
+<tr><th>supply</th><td class="us">~18.4 M, then 0.6 per block</td><td>~18.4 M, then 0.6 per block</td><td>21 M cap</td><td>42 M cap</td><td>225.18 M cap</td></tr>
+<tr><th>status</th><td class="us bad">devnet, not audited</td><td class="good">mainnet since 2014</td><td class="good">mainnet since 2016</td><td>mainnet since 2025, relaunched Aug 2025</td><td>mainnet</td></tr>
+<tr><th>programmable spending</th><td class="us bad">no, fixed circuits</td><td class="bad">no</td><td class="bad">no</td><td class="good">yes, Triton VM scripts</td><td>EVM layer 2</td></tr>
+</tbody>
+</table>
+</div>
+<p class="muted">Monero's emission curve and tail are the model for krado's, so the supply rows match on purpose.</p>
+<p class="muted"><sup>1</sup> Our estimate: neither project publishes a size per payment. For Neptune Cash we read the size and the input, output and announcement counts of 235 blocks between heights 54 000 and 59 390 from its block explorer and fitted size = base + per input + per output: about 8.7 KB per input and 3.3 KB per output with its announcement, and about 1.2 MB per block regardless of its content.<br><sup>2</sup> For Abelian, the explorer's chain statistics in October 2026: 541 GB of full block data for 1 271 102 transactions, coinbase transactions included.</p>
+</section>
+
+<section>
+<div class="split">
+<div>
+<h2>where krado is stronger</h2>
+<ul>
+<li>Quantum-safe end to end while still mined on ordinary CPUs and without a premine or developer share. The other post-quantum coins need GPUs or heavy provers and started with a premine.</li>
+<li>The smallest permanent footprint: 179 bytes per payment, because transaction proofs are folded into one epoch proof and then deleted. A new node syncs from a 1.5 MB chain proof and the current state.</li>
+<li>A sender hides among every note ever created, not among 16 decoys as in Monero, and privacy cannot be switched off as in Zcash or Abelian.</li>
+<li>A wallet proves its own transaction in one to three seconds with less than 100 MB; nobody else has to finish the proof.</li>
+<li>All transactions have one of two shapes, so their form says nothing about the payment.</li>
+</ul>
+</div>
+<div>
+<h2>where krado is weaker</h2>
+<ul>
+<li>It is new: a devnet without an external audit, against years of mainnet and real users for the others.</li>
+<li>Until an epoch is aggregated each payment travels with a ~276 KB proof, so a busy node moves far more data than a Monero node.</li>
+<li>It depends on aggregators to keep the chain small; they are paid from block rewards and fees, and without them the chain keeps working but stops shrinking.</li>
+<li>Addresses are about 2 000 characters long because they carry a post-quantum key; Monero's are 95.</li>
+<li>Spending rules are fixed circuits: no scripts or custom assets as in Neptune Cash.</li>
+<li>Transactions in a block are visible one by one; Neptune Cash merges each block's transactions into one.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>sources</h2>
+<ul class="src">
+<li>Monero: CLSAG (www.getmonero.org/resources/moneropedia/clsag.html), Bulletproofs+ (www.getmonero.org/2020/12/24/Bulletproofs+-in-Monero.html)</li>
+<li>Zcash: Orchard transaction size (github.com/zcash/zcash/issues/4946), ZIP 224 (Orchard) (zips.z.cash/zip-0224), ZIP 1015 (development funding) (zips.z.cash/zip-1015)</li>
+<li>Neptune Cash: mainnet relaunch (neptune.cash/articles/mainnet-relaunch), block explorer (explorer.neptune.cash/), community FAQ (useneptune.org/faq/), mining (docs.neptune.cash/consensus/mining.html)</li>
+<li>Abelian: whitepaper (download.pqabelian.io/release/docs/whitepaper.pdf), website (pqabelian.io/), explorer statistics (api.pqabelian.io/v2/summary)</li>
+<li>krado: <a href="tech.html">how it works</a></li>
+</ul>
+</section>
