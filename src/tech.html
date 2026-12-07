@@ -45,7 +45,7 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <tr><th>peak memory</th><td>83–86 MB</td><td>331–334 MB</td></tr>
 <tr><th>per block (base weight)</th><td>28 (25 for a first payment)</td><td>23</td></tr>
 </table>
-<p class="muted">Measured on one 32-vCPU x86-64 box with AVX-512 (256 GB, shared) while no other work of the project ran; medians of 20 proofs at 12 threads and 5 proofs on one thread, 20 verifications each, one run per row. Times are for the default x86-64 build unless marked native: a build with <code>-C target-cpu=native</code>, which an operator compiles for their own machine. The published builds are the default-target and x86-64-v3 flavours; the x86-64-v3 build has not been measured. Sizes come from a sample of 1 000 proofs per shape (in kilobytes of 1 000 bytes). Proofs are at most 1 MiB by consensus. Nothing has been measured on phones or ARM yet.</p>
+<p class="muted">Measured on one 32-vCPU x86-64 box with AVX-512; medians. Default build unless marked native: built with <code>-C target-cpu=native</code> by the operator for their own machine. Sizes come from 1 000 proofs per shape. Nothing has been measured on phones or ARM yet.</p>
 </div>
 </div>
 </section>
