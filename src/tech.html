@@ -9,7 +9,7 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <h2>payments</h2>
 <p>Coins are notes. A payment spends notes by revealing their nullifiers, which nobody can link to the notes themselves, and creates new notes for the receiver and the change.</p>
 <p>Every transaction has one of two shapes, 2 inputs and 2 outputs or 8 inputs and 2 outputs, so all payments look alike. A larger payment is sent as several transactions; the wallet does that for you and can also merge many small coins into one.</p>
-<p>What stays on the chain forever is small: 179 bytes for a 2-in/2-out payment between parties that have paid each other before. The first payment to a new address also carries an X-Wing ciphertext.</p>
+<p>What stays on the chain forever is small: 211 bytes for a 2-in/2-out payment between parties that have paid each other before, 427 bytes for 8 inputs and 2 outputs. The first payment to a new address also carries an X-Wing ciphertext, which makes it 1 331 bytes.</p>
 </div>
 <pre class="art" role="img" aria-label="A transaction spends two or eight notes and creates two new notes, proven by one STARK proof">  inputs            proof              outputs
 
@@ -32,18 +32,20 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <div class="split">
 <div>
 <h2>proofs</h2>
-<p>Each transaction carries a STARK proof that the inputs exist, belong to the sender and add up to the outputs plus the fee. The proof system uses Plonky3 and Poseidon1: the width-24 KoalaBear reference instance with a Cauchy MDS matrix. It needs no trusted setup. The current proof parameters have a computed soundness bound above 128 bits under the stated assumptions; this does not establish that the implementation has been audited. Each proof checks a hash-based authorization slot. A separate signer can authorize a spend without putting its signature on chain.</p>
+<p>Each transaction carries a STARK proof that the inputs exist, belong to the sender and add up to the outputs plus the fee. The proof system uses Plonky3 and Poseidon1: the width-24 KoalaBear reference instance with a Cauchy MDS matrix. It needs no trusted setup. Proofs use a degree-16 extension field, 52-byte Merkle digests and rate 1/16 with 133 queries; the computed soundness is 128.21 bits against quantum attackers (work-normalised, in the quantum random-oracle model) for both shapes, with the query count derived in the list-decoding regime. These are computed bounds under the stated assumptions; the sponge inside the proof system and the soundness analysis have had no external review, and the implementation has not been audited.</p>
 </div>
 <div>
 <table class="kv">
 <tr><th></th><th>2 → 2</th><th>8 → 2</th></tr>
-<tr><th>mean proof size</th><td>~275 KB</td><td>~305 KB</td></tr>
-<tr><th>proving, 8 threads</th><td>0.52 s</td><td>0.82 s</td></tr>
-<tr><th>proving, 1 thread</th><td>1.84 s</td><td>3.65 s</td></tr>
-<tr><th>peak memory</th><td>56 MB</td><td>107 MB</td></tr>
-<tr><th>verifying, 1 core</th><td>46–47 ms</td><td>52 ms</td></tr>
+<tr><th>proof size, mean (largest)</th><td>~482 KB (488 KB)</td><td>~583 KB (591 KB)</td></tr>
+<tr><th>proving, 12 threads</th><td>0.51 s</td><td>1.57 s</td></tr>
+<tr><th>proving, 1 thread</th><td>5.7 s</td><td>16.1 s</td></tr>
+<tr><th>native build: 12 threads / 1 thread</th><td>0.13 s / 0.97 s</td><td>0.36 s / 2.6 s</td></tr>
+<tr><th>verifying, 1 thread</th><td>39 ms</td><td>49 ms</td></tr>
+<tr><th>peak memory</th><td>83–86 MB</td><td>331–334 MB</td></tr>
+<tr><th>per block (base weight)</th><td>28 (25 for a first payment)</td><td>23</td></tr>
 </table>
-<p class="muted">Poseidon1 measurements on a build-server Xeon, November 2026. The 8-thread run used the consensus parameters; the 1-thread run omitted grinding.</p>
+<p class="muted">Measured on one 32-vCPU x86-64 box with AVX-512 (256 GB, shared) while no other work of the project ran; medians of 20 proofs at 12 threads and 5 proofs on one thread, 20 verifications each, one run per row. Times are for the default x86-64 build unless marked native: a build with <code>-C target-cpu=native</code>, which an operator compiles for their own machine. The published builds are the default-target and x86-64-v3 flavours; the x86-64-v3 build has not been measured. Sizes come from a sample of 1 000 proofs per shape (in kilobytes of 1 000 bytes). Proofs are at most 1 MiB by consensus. Nothing has been measured on phones or ARM yet.</p>
 </div>
 </div>
 </section>
@@ -52,11 +54,11 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <div class="split">
 <div>
 <h2>epochs and aggregation</h2>
-<p>Every 720 blocks (about a day; 20 blocks on the devnet) form an epoch. Aggregators compress all transaction proofs of an epoch and the state change into one chain proof of about 1.5 MB, which also vouches for every epoch before it.</p>
-<p>The first valid proof included in a block is paid 1% of the epoch's block rewards and a quarter of its fees. Several aggregators can share an epoch over their own overlay network and are paid for their parts.</p>
-<p>A while after an epoch is proven, nodes delete its transaction proofs. A new node verifies the latest chain proof and downloads the current state instead of replaying the whole history.</p>
+<p>Every 720 blocks (about a day; 20 blocks on the devnet) form an epoch. Aggregators compress all transaction proofs of an epoch and the state change into one chain proof of about 3.6 MB, which also vouches for every epoch before it.</p>
+<p>The first valid proof included in a block is paid 3% of the epoch's block rewards and half of its fees. Several aggregators can share an epoch over their own overlay network and are paid for their parts.</p>
+<p>A while after an epoch is proven, nodes delete its transaction proofs. A new node verifies the latest chain proof, which takes about a quarter of a second, and downloads the current state instead of replaying the whole history.</p>
 </div>
-<pre class="art" role="img" aria-label="Leaves prove transactions, inner nodes join them, the chain proof joins the epoch with the previous chain proof">                      <b>chain proof C(E)</b>  ~1.5 MB
+<pre class="art" role="img" aria-label="Leaves prove transactions, inner nodes join them, the chain proof joins the epoch with the previous chain proof">                      <b>chain proof C(E)</b>  ~3.6 MB
                        ╱              ╲
          chain proof C(E-1)        epoch tree T(E)
          (all earlier epochs)       ╱            ╲
@@ -87,7 +89,7 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <div>
 <h2>mining and supply</h2>
 <p>Blocks are mined with RandomX v2, the 2026 revision of the proof of work designed for general-purpose CPUs: longer programs and AES inside the VM loop leave dedicated RandomX machines less of an edge over a CPU. The target is one block every 2 minutes; the difficulty follows the ASERT rule with a half-life of 4.8 hours.</p>
-<p>The base reward of a block is the remaining supply divided by 2<sup>19</sup>. The reward starts at about 35 XKD, ramps up over the first two weeks so that early miners gain no advantage, and then falls smoothly. After about eight years it reaches 0.6 XKD and stays there, which keeps miners paid when fees are low. A block reward can be spent after 70 confirmations.</p>
+<p>The base reward of a block is the remaining supply divided by 2<sup>19</sup>. The reward starts at about 35 XKD, ramps up over the first two weeks so that early miners gain no advantage, and then falls smoothly. After about eight years it reaches 0.6 XKD and stays there, which keeps miners paid when fees are low. A block reward can be spent after 60 confirmations.</p>
 </div>
 {{EMISSION}}
 </div>
@@ -97,17 +99,17 @@ description: Transactions, STARK proofs, epoch aggregation, post-quantum cryptog
 <h2>questions</h2>
 <dl>
 <div><dt>Has the code been audited?</dt>
-<dd>No. The circuits had internal reviews, but there has been no external audit. Do not use it for anything of value.</dd></div>
+<dd>No. The circuits had internal reviews, but there has been no external audit. Proof soundness also rests on constructions of the project's own that nobody outside has reviewed yet, such as the sponge inside the proof system. Do not use it for anything of value.</dd></div>
 <div><dt>Who develops krado?</dt>
 <dd>For now its initial developers. The code will be published before or at the testnet launch, and the project is meant to be developed by its community from then on, like Monero. There is no premine and no developer fund.</dd></div>
 <div><dt>Why are addresses so long?</dt>
-<dd>A full address contains an X-Wing public key (ML-KEM-768 with X25519) of 1 216 bytes, so it is about 2 000 characters. Copy it, don't type it.</dd></div>
+<dd>A full address contains an X-Wing public key (ML-KEM-768 with X25519) of 1 216 bytes, so it is about 2 050 characters. Copy it, don't type it.</dd></div>
 <div><dt>Why can one transaction spend at most 8 coins?</dt>
 <dd>Fixed shapes keep transactions small and indistinguishable. The wallet sends larger amounts as several transactions and can merge small coins in advance.</dd></div>
 <div><dt>Can I mine with a GPU?</dt>
 <dd>RandomX v2 is built for CPUs; GPUs are not competitive, and v2 takes away much of the edge that dedicated RandomX machines had on v1.</dd></div>
 <div><dt>Does it work over Tor?</dt>
-<dd>Yes. Tor and clearnet nodes form one network, and a node keeps separate identities for the two. The node connects through a Tor SOCKS proxy and can send its own transactions only through Tor with <code>--tx-proxy-only</code>; with <code>--tor-only</code> every connection goes through Tor. The node and pool node that the wallet starts for mining always run that way, and pool nodes connect to each other over Tor.</dd></div>
+<dd>Yes. Tor and clearnet nodes form one network, and a node keeps separate identities for the two. Connections to onion services carry only transactions in their hidden first (Dandelion++ stem) phase; blocks, proofs and the state travel over clearnet connections, which a node can also make through Tor exits. The node connects through a Tor SOCKS proxy and can send its own transactions only through Tor with <code>--tx-proxy-only</code>; with <code>--tor-only</code> every connection goes through Tor. The node and pool node that the wallet starts for mining always run that way, and pool nodes connect to each other over Tor.</dd></div>
 <div><dt>Can I mine in a pool?</dt>
 <dd>Yes, without trusting an operator. <code>krado-p2pool</code> keeps a chain of shares with other pool nodes over Tor, and every block it finds pays the miners of the last shares directly; nobody holds the funds. <code>krado-lite</code> runs one for you.</dd></div>
 </dl>

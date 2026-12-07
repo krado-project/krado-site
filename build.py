@@ -55,13 +55,13 @@ OS_SWITCH = (
 
 # Parameters of the public devnet (edit here when it is restarted).
 NET = {
-    "host": "PUBLICATION_REQUIRED_RPC_ONION",
+    "host": "PUBLICATION_REQUIRED_PUBLIC_NODE_HOST",
     "tor": "127.0.0.1:9050",
     "p2p": "PUBLICATION_REQUIRED_P2P_PORT",
     "rpc": "PUBLICATION_REQUIRED_RPC_PORT",
     "fingerprint": "PUBLICATION_REQUIRED_RPC_TLS_FINGERPRINT",
     "overlay": "PUBLICATION_REQUIRED_OVERLAY_PORT",
-    "overlay_host": "PUBLICATION_REQUIRED_OVERLAY_ONION",
+    "overlay_host": "PUBLICATION_REQUIRED_OVERLAY_HOST",
     "genesis_time": "PUBLICATION_REQUIRED_GENESIS_TIME",
     "difficulty": "PUBLICATION_REQUIRED_INITIAL_DIFFICULTY",
 }

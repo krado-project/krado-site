@@ -1,5 +1,5 @@
 title: krado: private, post-quantum proof-of-work cash
-description: krado (XKD) is a private proof-of-work currency built only from post-quantum cryptography, with 179 bytes of permanent data per payment.
+description: krado (XKD) is a private proof-of-work currency built only from post-quantum cryptography, designed for 128-bit security against quantum computers.
 ---
 <section class="first">
 {{LATTICE}}
@@ -22,7 +22,7 @@ description: krado (XKD) is a private proof-of-work currency built only from pos
 <span class="d">INFO</span> mined a block  height=<span class="a">1</span>
 <span class="d">INFO</span> mined a block  height=<span class="a">2</span>
 <span class="d">INFO</span> mined a block  height=<span class="a">3</span>
-<span class="d"># block rewards can be spent after 70 confirmations</span></pre>
+<span class="d"># block rewards can be spent after 60 confirmations</span></pre>
 </div>
 </div>
 </section>
@@ -31,10 +31,10 @@ description: krado (XKD) is a private proof-of-work currency built only from pos
 <h2>at a glance</h2>
 <div class="tiles">
 <div class="tile"><div class="k">privacy</div><div class="v">shielded notes</div><div class="d">amounts, senders and receivers are hidden by default</div></div>
-<div class="tile"><div class="k">spend proofs</div><div class="v">STARK, 128-bit target</div><div class="d">Plonky3 over Poseidon1; no trusted setup</div></div>
+<div class="tile"><div class="k">spend proofs</div><div class="v">STARK, 128-bit quantum target</div><div class="d">Plonky3 over Poseidon1; no trusted setup</div></div>
 <div class="tile"><div class="k">payment encryption</div><div class="v">X-Wing</div><div class="d">ML-KEM-768 combined with X25519</div></div>
 <div class="tile"><div class="k">node transport</div><div class="v">TLS 1.3, PQ only</div><div class="d">X25519MLKEM768 key exchange; clearnet and Tor</div></div>
-<div class="tile"><div class="k">kept on chain</div><div class="v">179 bytes</div><div class="d">per 2-in/2-out payment; the proof is pruned</div></div>
+<div class="tile"><div class="k">kept on chain</div><div class="v">211 bytes</div><div class="d">per 2-in/2-out payment; the ~482 KB proof is pruned</div></div>
 <div class="tile"><div class="k">mining</div><div class="v">RandomX v2</div><div class="d">ordinary CPUs, one block every 2 minutes</div></div>
 <div class="tile"><div class="k">supply</div><div class="v">~18.4 M XKD</div><div class="d">smooth curve, then 0.6 XKD per block forever</div></div>
 <div class="tile"><div class="k">ticker</div><div class="v">XKD</div><div class="d">no premine, no developer fund</div></div>
@@ -45,8 +45,8 @@ description: krado (XKD) is a private proof-of-work currency built only from pos
 <div class="split">
 <div>
 <h2>why the chain stays small</h2>
-<p>Every payment carries a full STARK proof, which is large. Once a day (720 blocks; 20 blocks on the devnet) an aggregator folds all proofs of that day into one epoch proof of about 1.5 MB and is paid for it from the block rewards.</p>
-<p>After that nodes delete the individual proofs and keep only the 179-byte core of each payment. A new node checks one chain proof and the current state instead of replaying years of history.</p>
+<p>Every payment carries a full STARK proof, which is large: about 482 KB for 2 inputs and 2 outputs. Once a day (720 blocks; 20 blocks on the devnet) aggregators fold all proofs of that day into one epoch proof of about 3.6 MB and are paid for it with 3% of the block rewards and half of the fees.</p>
+<p>After that nodes delete the individual proofs and keep only the 211-byte core of each payment. A new node checks one chain proof and the current state instead of replaying years of history.</p>
 </div>
 <pre class="art" role="img" aria-label="Transaction proofs of an epoch are folded into one epoch proof; nodes keep only the small core of each payment">  one epoch: 720 blocks, about a day
   ┌────────┐┌────────┐┌────────┐     ┌────────┐
@@ -56,13 +56,19 @@ description: krado (XKD) is a private proof-of-work currency built only from pos
       └─────────┴────┬────┴──────────────┘
                      ▼  aggregator
           ┌──────────────────────┐
-          │  epoch proof  1.5 MB │
+          │  epoch proof  3.6 MB │
           └──────────────────────┘
 
-  <i>tx</i>    core of a payment     <u>179 B</u>   kept forever
-  <b>▒▒▒▒</b>  its STARK proof       276 KB  dropped after
+  <i>tx</i>    core of a payment     <u>211 B</u>   kept forever
+  <b>▒▒▒▒</b>  its STARK proof       482 KB  dropped after
 </pre>
 </div>
+</section>
+
+<section>
+<h2>security target</h2>
+<p>The design targets 128-bit security against quantum computers: breaking any property that protects funds, privacy or consensus should take at least 2<sup>128</sup> units of quantum work, with collision attacks counted in the BHT model (a collision that can harm only the note's own author is not part of the target). Funds and privacy rest only on hash functions (Poseidon1, SHA-3), hash-based STARK proofs and ML-KEM encryption; for this target digests in proofs and commitments are 52 bytes, chain ids are SHA3-384 and a seed holds 256 bits (26 words).</p>
+<div class="note"><b>limits:</b> this is a source preview without a public network, and nothing has been externally audited. Proof soundness also rests on constructions of the project's own without external review, among them the sponge inside the proof system, the node hash of the note and nullifier trees, the patches to the vendored Plonky3 and the list-decoding soundness analysis behind the query counts.</div>
 </section>
 
 <section>
@@ -83,8 +89,8 @@ description: krado (XKD) is a private proof-of-work currency built only from pos
 <section>
 <h2>roadmap</h2>
 <div class="road">
-<div class="done"><b>done</b>v1 protocol and code</div>
-<div class="now"><b>now</b>release preparation</div>
+<div class="done"><b>done</b>protocol and code at the 128-bit quantum target</div>
+<div class="now"><b>now</b>a full epoch end to end on these parameters; release preparation</div>
 <div><b>next</b>source publication</div>
 <div><b>then</b>public testnet</div>
 <div><b>later</b>mainnet</div>

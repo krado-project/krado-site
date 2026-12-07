@@ -69,8 +69,10 @@ each output archive and compare its exact basename and digest with its own authe
 manifest; inspect all links and the output tree for unapproved files or private data.
 A build result is not publication approval.
 
-Before enabling the network instructions, supply reviewed RPC/P2P onion hosts (the old
-page assumes they share a host), RPC and P2P ports, RPC TLS pin, overlay onion and port,
+Before enabling the network instructions, supply reviewed RPC/P2P hosts (the page assumes they share
+a host; the RPC host may be an onion or clearnet name, but the node's `--peer` takes only
+an IP literal, because blocks travel only over clearnet), RPC and P2P ports, RPC TLS pin,
+overlay host and port,
 genesis time and initial difficulty for the intended network. Review the commands,
 network label, and flags against those launch inputs. Do not republish old devnet
 settings as a new testnet launch. Canonical Forgejo links and any GitHub mirror links

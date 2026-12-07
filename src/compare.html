@@ -11,17 +11,17 @@ description: How krado compares with other private and post-quantum currencies: 
 <tr><th></th><th class="us">krado</th><th>Monero</th><th>Zcash</th><th>Neptune Cash</th><th>Abelian</th></tr>
 </thead>
 <tbody>
-<tr><th>safe against quantum computers</th><td class="us good">yes: hash-based proofs, ML-KEM encryption</td><td class="bad">no: elliptic curves</td><td class="bad">no: elliptic curves</td><td class="good">yes: hash-based proofs</td><td class="good">yes: lattices (Module-SIS/LWE)</td></tr>
+<tr><th>safe against quantum computers</th><td class="us good">yes: hash-based proofs, ML-KEM encryption; 128-bit quantum target</td><td class="bad">no: elliptic curves</td><td class="bad">no: elliptic curves</td><td class="good">yes: hash-based proofs</td><td class="good">yes: lattices (Module-SIS/LWE)</td></tr>
 <tr><th>privacy</th><td class="us good">always on</td><td class="good">always on</td><td>optional; transparent addresses are common</td><td class="good">always on</td><td>optional: three modes</td></tr>
 <tr><th>who could have sent a payment</th><td class="us good">any note ever created</td><td>one of 16 ring members</td><td class="good">any note in the shielded pool</td><td class="good">any coin (zero-knowledge proofs)</td><td>one of a ring (lattice ring signature)</td></tr>
-<tr><th>kept on chain per payment</th><td class="us good">179 B; the ~276 KB proof is pruned</td><td>~1.5–2.5 KB, kept</td><td>~9 KB (Orchard, 2 actions), kept</td><td>~24 KB for 2 in / 2 out<sup>1</sup>, plus a ~1.2 MB proof in every block</td><td class="bad">~430 KB per transaction on average<sup>2</sup></td></tr>
+<tr><th>kept on chain per payment</th><td class="us good">211 B (1 331 B for a first payment to an address); the ~482 KB proof is pruned after aggregation</td><td>~1.5–2.5 KB, kept</td><td>~9 KB (Orchard, 2 actions), kept</td><td>~24 KB for 2 in / 2 out<sup>1</sup>, plus a ~1.2 MB proof in every block</td><td class="bad">~430 KB per transaction on average<sup>2</sup></td></tr>
 <tr><th>trusted setup</th><td class="us good">none</td><td class="good">none</td><td class="good">none for Orchard</td><td class="good">none</td><td class="good">none</td></tr>
 <tr><th>mining</th><td class="us good">RandomX v2, CPU</td><td class="good">RandomX, CPU</td><td class="bad">Equihash, ASIC</td><td>NVIDIA GPUs; block provers need ~128 GB of memory</td><td>GPU; ASIC devices sold</td></tr>
-<tr><th>sending from a weak device</th><td class="us good">full proof in ~1.3–2.7 s with ~46–86 MB</td><td class="good">yes</td><td class="good">yes</td><td class="bad">needs a third-party prover to finish the proof</td><td>yes: the wallet signs itself; memory and time are not published</td></tr>
+<tr><th>wallet proves its own payment</th><td class="us">yes: 0.51–1.57 s on 12 threads and 5.7–16.1 s on one thread of a 32-vCPU x86-64 server, 83–334 MB (default build); not yet measured on phones</td><td class="good">yes</td><td class="good">yes</td><td class="bad">needs a third-party prover to finish the proof</td><td>yes: the wallet signs itself; memory and time are not published</td></tr>
 <tr><th>block time</th><td class="us">2 min</td><td>2 min</td><td>75 s</td><td>~10 min</td><td>256 s</td></tr>
 <tr><th>premine or developer share</th><td class="us good">none</td><td class="good">none</td><td class="bad">a share of block rewards goes to development funds</td><td class="bad">premine ~2% of the cap</td><td class="bad">premine 9.14%</td></tr>
 <tr><th>supply</th><td class="us">~18.4 M, then 0.6 per block</td><td>~18.4 M, then 0.6 per block</td><td>21 M cap</td><td>42 M cap</td><td>225.18 M cap</td></tr>
-<tr><th>status</th><td class="us bad">devnet, not audited</td><td class="good">mainnet since 2014</td><td class="good">mainnet since 2016</td><td>mainnet since 2025, relaunched Aug 2025</td><td>mainnet</td></tr>
+<tr><th>status</th><td class="us bad">source preview, no public network, not audited</td><td class="good">mainnet since 2014</td><td class="good">mainnet since 2016</td><td>mainnet since 2025, relaunched Aug 2025</td><td>mainnet</td></tr>
 <tr><th>programmable spending</th><td class="us bad">no, fixed circuits</td><td class="bad">no</td><td class="bad">no</td><td class="good">yes, Triton VM scripts</td><td>EVM layer 2</td></tr>
 </tbody>
 </table>
@@ -35,20 +35,21 @@ description: How krado compares with other private and post-quantum currencies: 
 <div>
 <h2>where krado is stronger</h2>
 <ul>
-<li>Quantum-safe end to end while still mined on ordinary CPUs and without a premine or developer share. The other post-quantum coins need GPUs or heavy provers and started with a premine.</li>
-<li>The smallest permanent footprint: 179 bytes per payment, because transaction proofs are folded into one epoch proof and then deleted. A new node syncs from a 1.5 MB chain proof and the current state.</li>
+<li>Designed for 128-bit security against quantum computers end to end while still mined on ordinary CPUs and without a premine or developer share. The other post-quantum coins are mined on GPUs or ASICs and started with a premine.</li>
+<li>A small permanent footprint: 211 bytes per plain payment (1 331 bytes for a first payment to an address), less than the per-payment figures in the table, because transaction proofs are folded into one epoch proof and then deleted. A new node syncs from a 3.6 MB chain proof and the current state.</li>
 <li>A sender hides among every note ever created, not among 16 decoys as in Monero, and privacy cannot be switched off as in Zcash or Abelian.</li>
-<li>A wallet proves its own transaction in one to three seconds with less than 100 MB; nobody else has to finish the proof.</li>
+<li>A wallet proves its own transaction; nobody else has to finish the proof. On one 32-vCPU x86-64 server with AVX-512 the default build takes 0.51–1.57 s with 12 threads, or 5.7–16.1 s on one thread, with 83–334 MB of memory; phones have not been measured.</li>
 <li>All transactions have one of two shapes, so their form says nothing about the payment.</li>
 </ul>
 </div>
 <div>
 <h2>where krado is weaker</h2>
 <ul>
-<li>It is new: a devnet without an external audit, against years of mainnet and real users for the others.</li>
-<li>Until an epoch is aggregated each payment travels with a ~276 KB proof, so a busy node moves far more data than a Monero node.</li>
+<li>It is new: a source preview without a public network or an external audit, against years of mainnet and real users for the others. Its soundness also rests on constructions of the project's own that have not been reviewed outside.</li>
+<li>Until an epoch is aggregated each payment travels with a ~482–583 KB proof, so a busy node moves far more data than a Monero node, and a block holds 23–28 transactions at the base block weight.</li>
+<li>Proving an epoch is heavy: on one 32-vCPU x86-64 box with AVX-512 the default build took about 165 s per inner or chain proof with a prover process peak near 57 GB, so one day of full blocks (28 transactions each) is computed to need about 584 hours of proving, 25 such machines working in parallel. A build for the operator's own CPU (<code>-C target-cpu=native</code>) took about 27 s per proof on the same box, about 98 hours or 5 machines per day; the published builds are the default-target and x86-64-v3 flavours.</li>
 <li>It depends on aggregators to keep the chain small; they are paid from block rewards and fees, and without them the chain keeps working but stops shrinking.</li>
-<li>Addresses are about 2 000 characters long because they carry a post-quantum key; Monero's are 95.</li>
+<li>Addresses are about 2 050 characters long because they carry a post-quantum key; Monero's are 95.</li>
 <li>Spending rules are fixed circuits: no scripts or custom assets as in Neptune Cash.</li>
 <li>Transactions in a block are visible one by one; Neptune Cash merges each block's transactions into one.</li>
 </ul>
